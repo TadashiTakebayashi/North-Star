@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+<title>完済ノーススター — 返済KPIダッシュボード</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=IBM+Plex+Mono:wght@400;500;600&family=Outfit:wght@300;400;500;600&display=swap');
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; padding: 0; }
+body { font-family:'Outfit',sans-serif; background:#0a0c11; }
+.wrap { background:
+  radial-gradient(1200px 600px at 80% -10%, rgba(245,181,68,0.10), transparent 60%),
+  radial-gradient(900px 500px at -10% 110%, rgba(96,165,250,0.06), transparent 60%),
+  linear-gradient(180deg,#12161d 0%,#0a0c11 100%); color:#e9ebef; min-height:100vh; padding:22px 16px 44px; }
+.inner { max-width:860px; margin:0 auto; }
+.eyebrow { font-size:11px; letter-spacing:0.32em; text-transform:uppercase; color:#8b9099; font-weight:500; }
+.hero { text-align:center; padding:26px 16px 16px; }
+.star { font-family:'Fraunces',serif; font-weight:700; line-height:1; font-size:clamp(42px,11vw,80px);
+  color:#f5b544; text-shadow:0 0 32px rgba(245,181,68,0.35),0 0 8px rgba(245,181,68,0.25); margin:10px 0 6px; }
+.star.bad { color:#e06a5a; text-shadow:0 0 28px rgba(224,106,90,0.35); }
+.sub { color:#aeb3bb; font-size:14px; }
+.subnum { color:#f5b544; font-family:'IBM Plex Mono',monospace; font-weight:600; }
+.toolbar { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin:8px 0 6px; }
+.btn { background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); color:#cbd0d8;
+  font-size:12.5px; padding:8px 13px; border-radius:99px; cursor:pointer; font-family:'Outfit',sans-serif; transition:.15s; }
+.btn:hover { background:rgba(245,181,68,0.12); border-color:rgba(245,181,68,0.3); color:#f5b544; }
+.btn.primary { background:rgba(245,181,68,0.14); border-color:rgba(245,181,68,0.4); color:#f5b544; font-weight:600; }
+.toast { text-align:center; color:#5fcf8e; font-size:12px; height:16px; margin-bottom:8px; transition:.2s; }
+.iobox { background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); border-radius:12px; padding:12px; margin-bottom:14px; }
+.iobox textarea { width:100%; height:80px; background:#11151b; border:1px solid rgba(255,255,255,0.1); color:#cbd0d8;
+  border-radius:8px; padding:9px; font-family:'IBM Plex Mono',monospace; font-size:11px; resize:vertical; }
+.banner { text-align:center; color:#8b9099; font-size:11.5px; margin:0 0 18px; line-height:1.55; }
+.cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin:8px 0 22px; }
+.card { background:rgba(255,255,255,0.035); border:1px solid rgba(255,255,255,0.07); border-radius:14px; padding:14px 16px; }
+.card .k { font-size:11px; color:#8b9099; display:flex; align-items:center; gap:6px; }
+.card .v { font-family:'IBM Plex Mono',monospace; font-size:23px; font-weight:600; margin-top:6px; }
+.v.amber{color:#f5b544;} .v.green{color:#5fcf8e;} .v.red{color:#e06a5a;} .v.dim{color:#cbd0d8;}
+.v .u { font-size:13px; color:#8b9099; margin-left:3px; }
+.panel { background:rgba(255,255,255,0.025); border:1px solid rgba(255,255,255,0.06); border-radius:16px; padding:18px; margin-bottom:18px; }
+.panel h3 { font-family:'Fraunces',serif; font-weight:600; font-size:18px; margin:0 0 4px; }
+.panel .desc { color:#8b9099; font-size:12.5px; margin:0 0 14px; line-height:1.5; }
+.seg { display:inline-flex; background:#1c2129; border-radius:9px; padding:2px; gap:2px; }
+.segbtn { border:none; background:transparent; color:#9aa0a9; font-size:12px; padding:6px 11px; border-radius:7px; cursor:pointer; font-family:'Outfit',sans-serif; }
+.segbtn.on { background:#f5b544; color:#0a0c11; font-weight:600; }
+.evcard { background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.07); border-radius:12px; padding:12px; margin-bottom:10px; }
+.evtop { display:flex; gap:8px; margin-bottom:11px; }
+.evlabel { flex:1; min-width:0; background:#161a21; border:1px solid rgba(255,255,255,0.08); color:#e9ebef; border-radius:8px; padding:8px 10px; font-size:13px; font-family:'Outfit',sans-serif; }
+.del { background:rgba(224,106,90,0.13); border:1px solid rgba(224,106,90,0.3); color:#e06a5a; width:36px; border-radius:8px; cursor:pointer; font-size:18px; line-height:1; flex-shrink:0; }
+.evrow { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:8px; }
+.evrow:last-child { margin-bottom:0; }
+.lbl { font-size:12px; color:#8b9099; }
+.amtwrap { display:flex; align-items:center; gap:4px; font-size:12px; color:#8b9099; }
+.amt { width:62px; background:#161a21; border:1px solid rgba(255,255,255,0.08); color:#f5b544; border-radius:8px; padding:7px 8px; font-family:'IBM Plex Mono',monospace; font-size:14px; text-align:right; }
+select { background:#161a21; border:1px solid rgba(255,255,255,0.08); color:#e9ebef; border-radius:8px; padding:7px 8px; font-size:12.5px; font-family:'Outfit',sans-serif; }
+.ymsel { display:inline-flex; gap:5px; }
+.addbtn { width:100%; display:flex; align-items:center; justify-content:center; gap:7px; background:rgba(245,181,68,0.1); border:1px dashed rgba(245,181,68,0.4); color:#f5b544; border-radius:10px; padding:11px; cursor:pointer; font-size:13px; font-family:'Outfit',sans-serif; margin-top:4px; }
+.nfgrid { display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:12px; }
+.nf label { font-size:11.5px; color:#8b9099; display:block; margin-bottom:5px; }
+.nfin { display:flex; align-items:center; gap:5px; }
+.nfin input { flex:1; min-width:0; background:#161a21; border:1px solid rgba(255,255,255,0.08); color:#e9ebef; border-radius:8px; padding:8px 10px; font-family:'IBM Plex Mono',monospace; font-size:14px; }
+.nfin span { font-size:12px; color:#8b9099; }
+.ms { display:flex; align-items:flex-start; gap:12px; padding:12px 4px; border-bottom:1px solid rgba(255,255,255,0.05); cursor:pointer; }
+.ms:last-child { border-bottom:none; }
+.box { width:22px; height:22px; border-radius:7px; border:1.5px solid #3a4049; flex-shrink:0; margin-top:1px; display:flex; align-items:center; justify-content:center; transition:.15s; }
+.box.on { background:#5fcf8e; border-color:#5fcf8e; }
+.ms .t { font-size:14px; color:#dfe3e9; line-height:1.35; }
+.ms.done .t { color:#7a818c; text-decoration:line-through; }
+.ms .d { font-size:11px; color:#f5b544; font-family:'IBM Plex Mono',monospace; margin-top:3px; }
+.warn { display:flex; gap:10px; align-items:center; background:rgba(224,106,90,0.1); border:1px solid rgba(224,106,90,0.28); border-radius:12px; padding:12px 14px; margin:6px 0 16px; color:#f0b3aa; font-size:13px; }
+.legend { display:flex; gap:18px; font-size:12px; color:#9aa0a9; margin-bottom:8px; padding-left:4px; }
+.legdot { display:inline-block; width:10px; height:3px; border-radius:2px; margin-right:6px; vertical-align:middle; }
+.foot { text-align:center; color:#6b7079; font-size:11px; margin-top:14px; line-height:1.6; }
+svg text { font-family:'IBM Plex Mono',monospace; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.24.7/babel.min.js"></script>
+
+<script type="text/babel">
+const { useState, useEffect, useMemo, useRef } = React;
+
+const START = { y: 2026, m: 6 };
+const YEARS = [2026, 2027, 2028, 2029, 2030];
+const MONTHS = [1,2,3,4,5,6,7,8,9,10,11,12];
+const round1 = (x) => Math.round(x * 10) / 10;
+const monthsBetween = (a, b) => (b.y - a.y) * 12 + (b.m - a.m);
+const addMonths = (k) => { const t = (START.m - 1) + k; return { y: START.y + Math.floor(t / 12), m: (t % 12) + 1 }; };
+const fmtYM = (d) => d.y + "年" + d.m + "月";
+const fmtYMshort = (d) => String(d.y).slice(2) + "/" + String(d.m).padStart(2, "0");
+const niceMax = (v) => { if (v <= 0) return 1; const p = Math.pow(10, Math.floor(Math.log10(v))); const n = v / p; let m = n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10; return m * p; };
+
+function simulate({ bal1, rate1, bal2, rate2, paymentOf }) {
+  let b1 = bal1, b2 = bal2;
+  const r1 = rate1 / 100 / 12, r2 = rate2 / 100 / 12;
+  const series = [];
+  let highCleared = null, totalInterest = 0;
+  const MAX = 600; let k = 0;
+  for (k = 0; k < MAX; k++) {
+    series.push({ k, total: round1(Math.max(0, b1 + b2)) });
+    if (b1 + b2 <= 0.001) break;
+    const i1 = b1 * r1, i2 = b2 * r2;
+    b1 += i1; b2 += i2; totalInterest += i1 + i2;
+    let pay = paymentOf(k);
+    if (rate1 >= rate2) {
+      const p1 = Math.min(pay, b1); b1 -= p1; pay -= p1;
+      if (b1 <= 0.001 && highCleared === null && bal1 > 0) highCleared = k + 1;
+      const p2 = Math.min(pay, b2); b2 -= p2; pay -= p2;
+    } else {
+      const p2 = Math.min(pay, b2); b2 -= p2; pay -= p2;
+      const p1 = Math.min(pay, b1); b1 -= p1; pay -= p1;
+      if (b1 <= 0.001 && highCleared === null && bal1 > 0) highCleared = k + 1;
+    }
+    if (b1 < 0) b1 = 0; if (b2 < 0) b2 = 0;
+  }
+  const paidOff = (b1 + b2) <= 0.001;
+  const months = paidOff ? series.length - 1 : Infinity;
+  return { months, series, highCleared, totalInterest: round1(totalInterest), feasible: paidOff, payoffYM: paidOff ? addMonths(months) : null };
+}
+
+const E = (o) => Object.assign({ growth: 0, cap: 0, ey: null, em: null }, o);
+const DEFAULT_EVENTS = [
+  E({ id: "e1", label: "NAGARA 副業", kind: "収入", dir: "+", amount: 27, mode: "継続", sy: 2026, sm: 6, ey: 2026, em: 7 }),
+  E({ id: "e2", label: "夏賞与", kind: "収入", dir: "+", amount: 50, mode: "単発", sy: 2026, sm: 6 }),
+  E({ id: "e4", label: "節約", kind: "支出", dir: "−", amount: 10, mode: "継続", sy: 2026, sm: 8 }),
+  E({ id: "e5", label: "ハルキャリ（転職コンサル）", kind: "収入", dir: "+", amount: 30, mode: "継続", sy: 2026, sm: 9, ey: 2027, em: 2 }),
+  E({ id: "e6", label: "送迎SaaS（¥8,000/施設・逓増）", kind: "収入", dir: "+", amount: 1.6, mode: "逓増", growth: 1.2, cap: 16, sy: 2026, sm: 11 }),
+  E({ id: "e3", label: "冬賞与", kind: "収入", dir: "+", amount: 50, mode: "単発", sy: 2026, sm: 12 }),
+  E({ id: "e7", label: "本業転職（+1.3x）", kind: "収入", dir: "+", amount: 15, mode: "継続", sy: 2027, sm: 1 }),
+];
+const DEFAULTS = { bal1: 156, rate1: 15, bal2: 270, rate2: 11, baseIncome: 62, baseExpense: 61.8, flat: 15, events: DEFAULT_EVENTS };
+const MILESTONES_DEF = [
+  { id: "m1", text: "高金利(15%)完済 ＝ ブレイクスルー", auto: "high" },
+  { id: "m2", text: "副業1本を8月までに確保（NAGARA代替）" },
+  { id: "m3", text: "ハルキャリ note公開 → 初受注" },
+  { id: "m4", text: "送迎SaaS 初入金（1社）" },
+  { id: "m5", text: "本業転職 オファー1件" },
+  { id: "m6", text: "全額完済", auto: "full" },
+];
+
+const enc = (o) => { try { return btoa(unescape(encodeURIComponent(JSON.stringify(o)))); } catch (e) { return ""; } };
+const dec = (str) => { try { return JSON.parse(decodeURIComponent(escape(atob(str)))); } catch (e) { return null; } };
+function normState(o) {
+  if (!o) return null;
+  const s = Object.assign({}, DEFAULTS, o.s || {});
+  s.events = (o.s && o.s.events ? o.s.events : DEFAULTS.events).map(E);
+  return { s, c: o.c || {} };
+}
+function loadInitial() {
+  try { const h = location.hash || ""; const i = h.indexOf("d="); if (i >= 0) { const raw = decodeURIComponent(h.substring(i + 2)); const o = normState(dec(raw)); if (o) return o; } } catch (e) {}
+  try { const ls = localStorage.getItem("kpiweb-v1"); if (ls) { const o = normState(JSON.parse(ls)); if (o) return o; } } catch (e) {}
+  return { s: DEFAULTS, c: {} };
+}
+
+// ---- icons ----
+function Icon({ name, size }) {
+  const s = size || 13;
+  const sw = { width: s, height: s, viewBox: "0 0 24 24", style: { display: "inline", verticalAlign: "middle" } };
+  if (name === "spark") return <svg {...sw} fill="currentColor"><path d="M12 2l2.1 6L20 10l-5.9 2L12 18l-2.1-6L4 10l5.9-2z" /></svg>;
+  if (name === "wallet") return <svg {...sw} fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="3" y="6" width="18" height="13" rx="2" /><path d="M3 9.5h18" /><circle cx="17" cy="13.5" r="1.2" fill="currentColor" stroke="none" /></svg>;
+  if (name === "flag") return <svg {...sw} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"><path d="M5 21V4" /><path d="M5 5h12l-2.2 3.2L17 11.5H5" /></svg>;
+  if (name === "down") return <svg {...sw} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round"><polyline points="3 7 10 14 14 10 21 17" /><polyline points="21 12 21 17 16 17" /></svg>;
+  if (name === "target") return <svg {...sw} fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="12" cy="12" r="8.5" /><circle cx="12" cy="12" r="4.5" /><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none" /></svg>;
+  if (name === "plus") return <svg {...sw} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>;
+  if (name === "check") return <svg {...sw} fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="4 12 10 18 20 6" /></svg>;
+  return null;
+}
+
+// ---- responsive width ----
+function useWidth() {
+  const ref = useRef(null);
+  const [w, setW] = useState(760);
+  useEffect(() => {
+    if (!ref.current) return;
+    const el = ref.current;
+    const update = () => setW(el.clientWidth || 760);
+    update();
+    let ro;
+    if (window.ResizeObserver) { ro = new ResizeObserver(update); ro.observe(el); }
+    else window.addEventListener("resize", update);
+    return () => { if (ro) ro.disconnect(); else window.removeEventListener("resize", update); };
+  }, []);
+  return [ref, w];
+}
+function Responsive({ render }) { const [ref, w] = useWidth(); return <div ref={ref} style={{ width: "100%" }}>{w > 0 ? render(w) : null}</div>; }
+
+function buildPath(pts) {
+  let d = "", pen = false;
+  pts.forEach((p) => { if (p === null) { pen = false; } else { d += (pen ? " L" : " M") + p.x.toFixed(1) + " " + p.y.toFixed(1); pen = true; } });
+  return d.trim();
+}
+
+function LineChart({ data, w }) {
+  const h = 210, padL = 42, padR = 12, padT = 12, padB = 24;
+  const innerW = Math.max(10, w - padL - padR), innerH = h - padT - padB;
+  const n = data.length;
+  const vals = []; data.forEach((d) => { if (d.plan != null) vals.push(d.plan); if (d.flat != null) vals.push(d.flat); });
+  const max = niceMax(Math.max(1, ...vals));
+  const xFor = (i) => padL + (n <= 1 ? innerW / 2 : (i / (n - 1)) * innerW);
+  const yFor = (v) => padT + innerH - (v / max) * innerH;
+  const planPts = data.map((d, i) => d.plan == null ? null : { x: xFor(i), y: yFor(d.plan) });
+  const flatPts = data.map((d, i) => d.flat == null ? null : { x: xFor(i), y: yFor(d.flat) });
+  const grids = [0, .25, .5, .75, 1];
+  const xi = Array.from(new Set([0, Math.floor((n - 1) / 3), Math.floor(2 * (n - 1) / 3), n - 1])).filter((v) => v >= 0 && v < n);
+  return (
+    <svg width={w} height={h}>
+      {grids.map((f, i) => { const y = padT + innerH - f * innerH; return (
+        <g key={i}>
+          <line x1={padL} y1={y} x2={w - padR} y2={y} stroke="rgba(255,255,255,0.06)" />
+          <text x={padL - 6} y={y + 3} fontSize="10" fill="#7a818c" textAnchor="end">{round1(max * f)}</text>
+        </g>); })}
+      <path d={buildPath(flatPts)} fill="none" stroke="#e06a5a" strokeWidth="2" strokeDasharray="5 4" />
+      <path d={buildPath(planPts)} fill="none" stroke="#f5b544" strokeWidth="2.5" />
+      {xi.map((i) => <text key={i} x={xFor(i)} y={h - 7} fontSize="10" fill="#7a818c" textAnchor="middle">{data[i].label}</text>)}
+    </svg>
+  );
+}
+
+function BarChart({ data, w }) {
+  const h = 160, padL = 42, padR = 12, padT = 10, padB = 24;
+  const innerW = Math.max(10, w - padL - padR), innerH = h - padT - padB;
+  const n = data.length;
+  const max = niceMax(Math.max(1, ...data.map((d) => d.pay)));
+  const slot = innerW / Math.max(1, n);
+  const bw = Math.max(1.5, slot * 0.6);
+  const grids = [0, .5, 1];
+  const xi = Array.from(new Set([0, Math.floor((n - 1) / 3), Math.floor(2 * (n - 1) / 3), n - 1])).filter((v) => v >= 0 && v < n);
+  return (
+    <svg width={w} height={h}>
+      {grids.map((f, i) => { const y = padT + innerH - f * innerH; return (
+        <g key={i}>
+          <line x1={padL} y1={y} x2={w - padR} y2={y} stroke="rgba(255,255,255,0.06)" />
+          <text x={padL - 6} y={y + 3} fontSize="10" fill="#7a818c" textAnchor="end">{round1(max * f)}</text>
+        </g>); })}
+      {data.map((d, i) => { const x = padL + i * slot + (slot - bw) / 2; const bh = (d.pay / max) * innerH; const y = padT + innerH - bh; return (
+        <rect key={i} x={x} y={y} width={bw} height={Math.max(0, bh)} rx="2" fill="#f5b544" opacity="0.9" />); })}
+      {xi.map((i) => <text key={i} x={padL + i * slot + slot / 2} y={h - 7} fontSize="10" fill="#7a818c" textAnchor="middle">{data[i].label}</text>)}
+    </svg>
+  );
+}
+
+function App() {
+  const init = useMemo(loadInitial, []);
+  const [s, setS] = useState(init.s);
+  const [checked, setChecked] = useState(init.c);
+  const [toast, setToast] = useState("");
+  const [showIO, setShowIO] = useState(false);
+  const [ioText, setIoText] = useState("");
+
+  useEffect(() => {
+    const payload = { s, c: checked };
+    try { localStorage.setItem("kpiweb-v1", JSON.stringify(payload)); } catch (e) {}
+    try { const code = enc(payload); if (code) history.replaceState(null, "", "#d=" + encodeURIComponent(code)); } catch (e) {}
+  }, [s, checked]);
+
+  const flash = (m) => { setToast(m); setTimeout(() => setToast(""), 1800); };
+  const copyLink = () => {
+    const url = location.href;
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(() => flash("同期リンクをコピーしました"), () => { setIoText(url); setShowIO(true); flash("下のボックスからコピーして"); });
+    else { setIoText(url); setShowIO(true); flash("下のボックスからコピーして"); }
+  };
+  const doExport = () => { setIoText(enc({ s, c: checked })); setShowIO(true); };
+  const doImport = () => { const o = normState(dec(ioText.trim())); if (o) { setS(o.s); setChecked(o.c); flash("読み込みました"); setShowIO(false); } else { flash("コードが読み取れません"); } };
+  const reset = () => { if (window.confirm("初期状態に戻します。よろしいですか？")) { setS(DEFAULTS); setChecked({}); flash("リセットしました"); } };
+
+  const model = useMemo(() => {
+    const deltaAt = (e, k) => {
+      const sk = monthsBetween(START, { y: e.sy, m: e.sm });
+      const sign = e.dir === "−" ? -1 : 1;
+      if (e.mode === "単発") return k === sk ? sign * e.amount : 0;
+      if (e.mode === "逓増") { if (k < sk) return 0; let v = e.amount + (e.growth || 0) * (k - sk); if (e.cap && e.cap > 0) v = Math.min(v, e.cap); return sign * v; }
+      const ek = e.ey ? monthsBetween(START, { y: e.ey, m: e.em }) : Infinity;
+      return (k >= sk && k <= ek) ? sign * e.amount : 0;
+    };
+    const evInc = s.events.filter((e) => e.kind === "収入");
+    const evExp = s.events.filter((e) => e.kind === "支出");
+    const incomeAt = (k) => s.baseIncome + evInc.reduce((a, e) => a + deltaAt(e, k), 0);
+    const expenseAt = (k) => s.baseExpense + evExp.reduce((a, e) => a + deltaAt(e, k), 0);
+    const paymentAt = (k) => Math.max(0, round1(incomeAt(k) - expenseAt(k)));
+    const plan = simulate({ ...s, paymentOf: paymentAt });
+    const flat = simulate({ ...s, paymentOf: () => s.flat });
+    const n = Math.max(plan.series.length, flat.series.length, 2);
+    const balData = [], payData = [];
+    for (let k = 0; k < n; k++) {
+      const p = plan.series[k], f = flat.series[k];
+      balData.push({ label: fmtYMshort(addMonths(k)), plan: p ? p.total : (plan.feasible ? 0 : null), flat: f ? f.total : (flat.feasible ? 0 : null) });
+      if (p && p.total > 0.001) payData.push({ label: fmtYMshort(addMonths(k)), pay: paymentAt(k) });
+      if ((!p || p.total <= 0.001) && (!f || f.total <= 0.001)) break;
+    }
+    return { plan, flat, balData, payData, paymentAt };
+  }, [s]);
+
+  const { plan, flat } = model;
+  const totalBal = round1(s.bal1 + s.bal2);
+  const saved = plan.feasible && flat.feasible ? flat.months - plan.months : null;
+  const thisMonthPay = model.paymentAt(0);
+
+  const upd = (id, patch) => setS((p) => ({ ...p, events: p.events.map((e) => e.id === id ? { ...e, ...patch } : e) }));
+  const rm = (id) => setS((p) => ({ ...p, events: p.events.filter((e) => e.id !== id) }));
+  const add = () => setS((p) => ({ ...p, events: [...p.events, E({ id: "e" + Date.now(), label: "新しいイベント", kind: "収入", dir: "+", amount: 10, mode: "継続", sy: 2026, sm: 8 })] }));
+  const setNum = (k, v) => setS((p) => ({ ...p, [k]: v }));
+  const toggle = (id) => setChecked((p) => ({ ...p, [id]: !p[id] }));
+
+  const Seg = ({ options, value, onChange }) => (
+    <div className="seg">{options.map((o) => <button key={o} className={"segbtn" + (value === o ? " on" : "")} onClick={() => onChange(o)}>{o}</button>)}</div>
+  );
+  const YM = ({ y, m, onY, onM }) => (
+    <span className="ymsel">
+      <select value={y} onChange={(e) => onY(+e.target.value)}>{YEARS.map((yy) => <option key={yy} value={yy}>{yy}</option>)}</select>
+      <select value={m} onChange={(e) => onM(+e.target.value)}>{MONTHS.map((mm) => <option key={mm} value={mm}>{mm}月</option>)}</select>
+    </span>
+  );
+  const NumField = ({ label, k, unit, step }) => (
+    <div className="nf"><label>{label}</label><div className="nfin"><input type="number" step={step || 1} value={s[k]} onChange={(e) => setNum(k, parseFloat(e.target.value) || 0)} /><span>{unit}</span></div></div>
+  );
+  const amtLabel = (e) => e.mode === "逓増" ? "開始" : "額";
+
+  return (
+    <div className="wrap"><div className="inner">
+
+      <div className="hero">
+        <div className="eyebrow"><Icon name="spark" size={11} /> &nbsp;North Star — 完済予定月</div>
+        <div className={"star" + (plan.feasible ? "" : " bad")}>{plan.feasible ? fmtYM(plan.payoffYM) : "未到達"}</div>
+        <div className="sub">{plan.feasible
+          ? <span>完済まで <span className="subnum">あと{plan.months}ヶ月</span> ／ 借金残高 <span className="subnum">¥{totalBal}万</span></span>
+          : <span>このペースだと完済できない（残高 ¥{totalBal}万）</span>}</div>
+      </div>
+
+      <div className="toolbar">
+        <button className="btn primary" onClick={copyLink}>同期リンクをコピー</button>
+        <button className="btn" onClick={doExport}>エクスポート</button>
+        <button className="btn" onClick={() => { setShowIO(!showIO); setIoText(""); }}>インポート</button>
+        <button className="btn" onClick={reset}>リセット</button>
+      </div>
+      <div className="toast">{toast}</div>
+      {showIO && (
+        <div className="iobox">
+          <textarea value={ioText} onChange={(e) => setIoText(e.target.value)} placeholder="ここにコードを貼り付けて『この内容を読み込む』。または上のエクスポート結果をコピー。" />
+          <div className="toolbar" style={{ justifyContent: "flex-start", marginTop: 8 }}>
+            <button className="btn primary" onClick={doImport}>この内容を読み込む</button>
+            <button className="btn" onClick={() => setShowIO(false)}>閉じる</button>
+          </div>
+        </div>
+      )}
+      <div className="banner">入力は自動保存。別端末で同じ状態を開くには「同期リンクをコピー」して自分宛に送り、その端末で開く。</div>
+
+      {!plan.feasible && <div className="warn"><Icon name="down" size={18} /><span>毎月の返済が利息を下回る期間が長い。収入イベントを足すか節約を入れて、月々の返済原資を増やして。</span></div>}
+
+      <div className="cards">
+        <div className="card"><div className="k"><Icon name="wallet" /> 今月の返済（6月）</div><div className="v amber">{thisMonthPay}<span className="u">万</span></div></div>
+        <div className="card"><div className="k"><Icon name="flag" /> 高金利(15%)完済</div><div className="v dim">{plan.highCleared != null ? fmtYM(addMonths(plan.highCleared)) : "—"}</div></div>
+        <div className="card"><div className="k"><Icon name="down" /> 総支払利息</div><div className="v red">{plan.feasible ? plan.totalInterest : "—"}<span className="u">万</span></div></div>
+        <div className="card"><div className="k"><Icon name="target" /> 現状ペース比</div><div className="v green">{saved != null ? "−" + saved : "—"}<span className="u">ヶ月</span></div></div>
+      </div>
+
+      <div className="panel">
+        <h3>収入・支出イベント</h3>
+        <p className="desc">「いつ・いくら・どう増えるか」を時系列で積む。単発／継続／逓増（毎月増える）から選ぶ。同じ月に重なれば自動合算。1つ動かすたびに上の完済月が変わる。</p>
+        {s.events.map((e) => (
+          <div className="evcard" key={e.id}>
+            <div className="evtop">
+              <input className="evlabel" value={e.label} onChange={(ev) => upd(e.id, { label: ev.target.value })} />
+              <button className="del" onClick={() => rm(e.id)}>×</button>
+            </div>
+            <div className="evrow">
+              <Seg options={["収入", "支出"]} value={e.kind} onChange={(v) => upd(e.id, { kind: v })} />
+              <Seg options={["+", "−"]} value={e.dir} onChange={(v) => upd(e.id, { dir: v })} />
+              <span className="amtwrap">{amtLabel(e)}<input type="number" className="amt" value={e.amount} onChange={(ev) => upd(e.id, { amount: parseFloat(ev.target.value) || 0 })} />万</span>
+            </div>
+            <div className="evrow">
+              <Seg options={["単発", "継続", "逓増"]} value={e.mode} onChange={(v) => upd(e.id, { mode: v })} />
+              <span className="lbl">{e.mode === "単発" ? "時期" : "開始"}</span>
+              <YM y={e.sy} m={e.sm} onY={(v) => upd(e.id, { sy: v })} onM={(v) => upd(e.id, { sm: v })} />
+            </div>
+            {e.mode === "継続" && (
+              <div className="evrow">
+                <span className="lbl">終了</span>
+                <Seg options={["なし", "指定"]} value={e.ey ? "指定" : "なし"} onChange={(v) => upd(e.id, v === "なし" ? { ey: null, em: null } : { ey: e.ey || 2027, em: e.em || 12 })} />
+                {e.ey && <YM y={e.ey} m={e.em} onY={(v) => upd(e.id, { ey: v })} onM={(v) => upd(e.id, { em: v })} />}
+              </div>
+            )}
+            {e.mode === "逓増" && (
+              <div className="evrow">
+                <span className="amtwrap">毎月+<input type="number" className="amt" value={e.growth} onChange={(ev) => upd(e.id, { growth: parseFloat(ev.target.value) || 0 })} />万</span>
+                <span className="amtwrap">上限<input type="number" className="amt" value={e.cap} onChange={(ev) => upd(e.id, { cap: parseFloat(ev.target.value) || 0 })} />万</span>
+                <span className="lbl">（上限0＝なし）</span>
+              </div>
+            )}
+          </div>
+        ))}
+        <button className="addbtn" onClick={add}><Icon name="plus" size={15} /> イベントを追加</button>
+      </div>
+
+      <div className="panel">
+        <h3>ベース＆残高</h3>
+        <p className="desc">毎月変わらない土台。本業手取りと固定支出、借金の残高と金利。現状ペースは比較用の定額返済。</p>
+        <div className="nfgrid">
+          <NumField label="本業手取り/月" k="baseIncome" unit="万" />
+          <NumField label="固定支出/月" k="baseExpense" unit="万" step={0.1} />
+          <NumField label="残高①（高金利）" k="bal1" unit="万" />
+          <NumField label="① 金利" k="rate1" unit="%" step={0.1} />
+          <NumField label="残高②（低金利）" k="bal2" unit="万" />
+          <NumField label="② 金利" k="rate2" unit="%" step={0.1} />
+          <NumField label="現状ペース（定額）" k="flat" unit="万" />
+        </div>
+      </div>
+
+      <div className="panel">
+        <h3>残高の推移</h3>
+        <p className="desc">設定（金色）と、現状の定額返済（赤）の差＝先取り＆加速で得られる取り分。</p>
+        <div className="legend"><span><span className="legdot" style={{ background: "#f5b544" }} />設定ペース</span><span><span className="legdot" style={{ background: "#e06a5a" }} />現状(定額)</span></div>
+        <Responsive render={(w) => <LineChart data={model.balData} w={w} />} />
+      </div>
+
+      <div className="panel">
+        <h3>月々の返済額</h3>
+        <p className="desc">月ごとに変動する実際の返済（収入−支出）。賞与の山、NAGARA終了の谷、送迎SaaSの逓増が見える。</p>
+        <Responsive render={(w) => <BarChart data={model.payData} w={w} />} />
+      </div>
+
+      <div className="panel">
+        <h3>マイルストーン（二値・段差）</h3>
+        <p className="desc">達成するたびに段が一つ上がる。タップでチェック。</p>
+        {MILESTONES_DEF.map((m) => {
+          const on = !!checked[m.id];
+          let date = null;
+          if (m.auto === "high" && plan.highCleared != null) date = fmtYM(addMonths(plan.highCleared));
+          if (m.auto === "full" && plan.feasible) date = fmtYM(plan.payoffYM);
+          return (
+            <div key={m.id} className={"ms" + (on ? " done" : "")} onClick={() => toggle(m.id)}>
+              <div className={"box" + (on ? " on" : "")}>{on && <Icon name="check" size={14} />}</div>
+              <div><div className="t">🎯 {m.text}</div>{date && <div className="d">予定 {date}</div>}</div>
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="foot">入力とチェックは自動保存（この端末）＋URLにも反映。<br />※利息は概算（残高×年利÷12の月複利、アバランチ＝高金利優先）。正確な数字は各社明細で確認を。</div>
+
+    </div></div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>
